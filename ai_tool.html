@@ -1,0 +1,1409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>MindForge — AI Learning Toolkit</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:ital,wght@0,300;0,400;1,300&family=Lora:ital,wght@0,400;1,400&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/9.1.6/marked.min.js"></script>
+<style>
+  :root {
+    --bg:        #0d0f0e;
+    --bg2:       #141716;
+    --bg3:       #1b1f1d;
+    --border:    #252a27;
+    --border2:   #2e3430;
+    --accent:    #b5f065;
+    --accent2:   #7ecb38;
+    --accent-dim:#3a5219;
+    --text:      #e8ede9;
+    --text2:     #8fa090;
+    --text3:     #596659;
+    --danger:    #ff5c5c;
+    --warn:      #f5a623;
+    --tag-bg:    #1e2620;
+    --radius:    12px;
+    --radius-lg: 20px;
+    --shadow:    0 8px 40px rgba(0,0,0,0.6);
+    --glow:      0 0 30px rgba(181,240,101,0.15);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Lora', Georgia, serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── BACKGROUND GRID ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(181,240,101,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(181,240,101,0.025) 1px, transparent 1px);
+    background-size: 48px 48px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    top: -200px; right: -200px;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(181,240,101,0.07) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── LAYOUT ── */
+  .app {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    grid-template-rows: auto 1fr;
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  header {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 32px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(13,15,14,0.85);
+    backdrop-filter: blur(16px);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+  }
+
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    font-size: 18px;
+    animation: pulse-glow 3s ease-in-out infinite;
+  }
+
+  @keyframes pulse-glow {
+    0%, 100% { box-shadow: 0 0 0 rgba(181,240,101,0); }
+    50%       { box-shadow: 0 0 20px rgba(181,240,101,0.4); }
+  }
+
+  .logo-text {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 20px;
+    color: var(--text);
+    letter-spacing: -0.5px;
+  }
+
+  .logo-text span { color: var(--accent); }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .api-badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text2);
+    cursor: pointer;
+    transition: border-color .2s, color .2s;
+  }
+
+  .api-badge:hover { border-color: var(--accent); color: var(--accent); }
+
+  .status-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--danger);
+    transition: background .3s;
+  }
+  .status-dot.connected { background: var(--accent); animation: blink 2s ease-in-out infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  .clear-history-btn {
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: transparent;
+    border: 1px solid var(--border2);
+    color: var(--text3);
+    font-family: 'Syne', sans-serif;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .clear-history-btn:hover { border-color: var(--danger); color: var(--danger); }
+
+  /* ── SIDEBAR ── */
+  aside {
+    border-right: 1px solid var(--border);
+    background: var(--bg2);
+    padding: 24px 16px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .sidebar-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text3);
+    padding: 0 8px 8px;
+    margin-top: 8px;
+  }
+
+  .mode-btn {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 14px;
+    border-radius: var(--radius);
+    border: 1px solid transparent;
+    background: transparent;
+    cursor: pointer;
+    transition: all .18s;
+    text-align: left;
+    width: 100%;
+  }
+
+  .mode-btn:hover {
+    background: var(--bg3);
+    border-color: var(--border2);
+  }
+
+  .mode-btn.active {
+    background: var(--accent-dim);
+    border-color: var(--accent);
+    box-shadow: inset 0 0 20px rgba(181,240,101,0.05);
+  }
+
+  .mode-icon {
+    font-size: 18px;
+    width: 28px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+
+  .mode-info { flex: 1; min-width: 0; }
+
+  .mode-name {
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--text);
+    display: block;
+  }
+
+  .mode-btn.active .mode-name { color: var(--accent); }
+
+  .mode-desc {
+    font-size: 11px;
+    color: var(--text3);
+    display: block;
+    margin-top: 1px;
+    font-family: 'DM Mono', monospace;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mode-btn.active .mode-desc { color: var(--text2); }
+
+  /* ── MAIN ── */
+  main {
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 73px);
+    overflow: hidden;
+  }
+
+  /* ── MODE HEADER ── */
+  .mode-header {
+    padding: 20px 28px 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg2);
+    flex-shrink: 0;
+    animation: slide-in .3s ease;
+  }
+
+  @keyframes slide-in {
+    from { opacity: 0; transform: translateY(-6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .mode-header-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 6px;
+  }
+
+  .mode-header-icon {
+    font-size: 24px;
+    filter: drop-shadow(0 0 8px rgba(181,240,101,0.4));
+  }
+
+  .mode-header-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 18px;
+    color: var(--text);
+  }
+
+  .mode-header-desc {
+    font-size: 13px;
+    color: var(--text2);
+    font-style: italic;
+    line-height: 1.5;
+  }
+
+  /* ── CHAT HISTORY ── */
+  .chat-history {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    scroll-behavior: smooth;
+  }
+
+  .chat-history::-webkit-scrollbar { width: 4px; }
+  .chat-history::-webkit-scrollbar-track { background: transparent; }
+  .chat-history::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+
+  .empty-state {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    color: var(--text3);
+    text-align: center;
+    padding: 40px;
+  }
+
+  .empty-state-icon { font-size: 48px; opacity: 0.4; }
+
+  .empty-state-text {
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    color: var(--text3);
+  }
+
+  /* ── MESSAGES ── */
+  .message {
+    display: flex;
+    gap: 12px;
+    animation: msg-in .25s ease;
+  }
+
+  @keyframes msg-in {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .message.user { flex-direction: row-reverse; }
+
+  .avatar {
+    width: 34px; height: 34px;
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    font-size: 15px;
+    flex-shrink: 0;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+  }
+
+  .message.user .avatar {
+    background: var(--accent-dim);
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    font-size: 12px;
+  }
+
+  .message.ai .avatar {
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+  }
+
+  .bubble {
+    max-width: 75%;
+    padding: 14px 18px;
+    border-radius: var(--radius-lg);
+    line-height: 1.7;
+    font-size: 14px;
+    position: relative;
+  }
+
+  .message.user .bubble {
+    background: var(--accent-dim);
+    border: 1px solid var(--accent);
+    border-top-right-radius: 4px;
+    color: var(--text);
+    font-size: 14px;
+  }
+
+  .message.ai .bubble {
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-top-left-radius: 4px;
+  }
+
+  .bubble-mode-tag {
+    display: inline-block;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: var(--bg);
+    border: 1px solid var(--border2);
+    color: var(--accent);
+    margin-bottom: 8px;
+    letter-spacing: 1px;
+  }
+
+  /* ── MARKDOWN RENDERING ── */
+  .bubble h1,.bubble h2,.bubble h3 {
+    font-family: 'Syne', sans-serif;
+    color: var(--accent);
+    margin: 14px 0 6px;
+    font-size: 15px;
+  }
+  .bubble h1 { font-size: 17px; }
+  .bubble p { margin-bottom: 10px; line-height: 1.7; }
+  .bubble p:last-child { margin-bottom: 0; }
+  .bubble ul,.bubble ol { padding-left: 18px; margin-bottom: 10px; }
+  .bubble li { margin-bottom: 5px; line-height: 1.6; }
+  .bubble strong { color: var(--accent); font-family: 'Syne', sans-serif; }
+  .bubble em { color: var(--text2); font-style: italic; }
+  .bubble code {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 1px 5px;
+    border-radius: 4px;
+    color: #f8c555;
+  }
+  .bubble pre {
+    background: var(--bg) !important;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    overflow-x: auto;
+    margin: 10px 0;
+  }
+  .bubble pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    color: inherit;
+    font-size: 12px;
+  }
+  .bubble blockquote {
+    border-left: 3px solid var(--accent);
+    padding-left: 12px;
+    color: var(--text2);
+    font-style: italic;
+    margin: 10px 0;
+  }
+  .bubble hr { border-color: var(--border); margin: 14px 0; }
+  .bubble table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 13px; }
+  .bubble th,.bubble td { border: 1px solid var(--border2); padding: 6px 10px; }
+  .bubble th { background: var(--bg); color: var(--accent); font-family: 'Syne', sans-serif; }
+
+  .copy-bubble-btn {
+    position: absolute;
+    top: 10px; right: 10px;
+    padding: 3px 8px;
+    font-size: 10px;
+    font-family: 'DM Mono', monospace;
+    background: var(--bg);
+    border: 1px solid var(--border2);
+    border-radius: 4px;
+    color: var(--text3);
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity .2s, color .2s;
+  }
+  .message.ai .bubble:hover .copy-bubble-btn { opacity: 1; }
+  .copy-bubble-btn:hover { color: var(--accent); border-color: var(--accent); }
+
+  /* ── LOADING ── */
+  .loading-bubble {
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-lg);
+    border-top-left-radius: 4px;
+    padding: 18px 22px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    max-width: 75%;
+  }
+
+  .loading-text {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--text2);
+    animation: typewriter 1.5s steps(20) infinite;
+  }
+
+  @keyframes typewriter {
+    0%   { opacity: 1; }
+    50%  { opacity: 0.4; }
+    100% { opacity: 1; }
+  }
+
+  .dots { display: flex; gap: 5px; }
+  .dots span {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: dot-bounce .9s ease-in-out infinite;
+  }
+  .dots span:nth-child(2) { animation-delay: .15s; }
+  .dots span:nth-child(3) { animation-delay: .30s; }
+
+  @keyframes dot-bounce {
+    0%,100% { transform: translateY(0); opacity: 0.4; }
+    50%      { transform: translateY(-5px); opacity: 1; }
+  }
+
+  /* ── INPUT AREA ── */
+  .input-area {
+    padding: 16px 28px 20px;
+    background: var(--bg2);
+    border-top: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .input-wrapper {
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-lg);
+    padding: 4px 4px 4px 16px;
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    transition: border-color .2s, box-shadow .2s;
+  }
+
+  .input-wrapper:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(181,240,101,0.08);
+  }
+
+  .input-wrapper.error { border-color: var(--danger); }
+
+  textarea {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    resize: none;
+    color: var(--text);
+    font-family: 'Lora', serif;
+    font-size: 14px;
+    line-height: 1.6;
+    padding: 10px 0;
+    min-height: 44px;
+    max-height: 180px;
+    overflow-y: auto;
+  }
+
+  textarea::placeholder { color: var(--text3); }
+
+  textarea::-webkit-scrollbar { width: 3px; }
+  textarea::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+  .send-btn {
+    width: 44px; height: 44px;
+    border-radius: 12px;
+    background: var(--accent);
+    border: none;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    transition: all .18s;
+    flex-shrink: 0;
+    align-self: flex-end;
+    margin-bottom: 4px;
+  }
+
+  .send-btn:hover { background: var(--accent2); transform: scale(1.05); }
+  .send-btn:active { transform: scale(0.96); }
+  .send-btn:disabled { background: var(--border2); cursor: not-allowed; transform: none; }
+
+  .send-icon { font-size: 18px; }
+
+  .input-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 8px;
+    padding: 0 4px;
+  }
+
+  .input-hint {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--text3);
+  }
+
+  .char-count {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--text3);
+    transition: color .2s;
+  }
+  .char-count.warn { color: var(--warn); }
+  .char-count.over { color: var(--danger); }
+
+  .error-msg {
+    color: var(--danger);
+    font-size: 12px;
+    font-family: 'DM Mono', monospace;
+    margin-top: 6px;
+    padding: 0 4px;
+    display: none;
+  }
+  .error-msg.visible { display: block; animation: shake .3s ease; }
+  @keyframes shake {
+    0%,100%{transform:translateX(0)} 25%{transform:translateX(-4px)} 75%{transform:translateX(4px)}
+  }
+
+  /* ── API KEY MODAL ── */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(8px);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: fade-in .2s ease;
+  }
+
+  @keyframes fade-in { from{opacity:0} to{opacity:1} }
+
+  .modal {
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-lg);
+    padding: 32px;
+    width: 420px;
+    max-width: 90vw;
+    box-shadow: var(--shadow), var(--glow);
+    animation: modal-in .25s ease;
+  }
+
+  @keyframes modal-in {
+    from { opacity: 0; transform: translateY(16px) scale(.97); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .modal h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .modal h2 span { color: var(--accent); }
+  .modal p { font-size: 13px; color: var(--text2); margin-bottom: 20px; line-height: 1.6; }
+
+  .modal label {
+    display: block;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text3);
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+  }
+
+  .modal-provider-tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+
+  .provider-tab {
+    flex: 1;
+    padding: 8px;
+    border-radius: 8px;
+    border: 1px solid var(--border2);
+    background: var(--bg3);
+    color: var(--text2);
+    font-family: 'Syne', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .18s;
+  }
+  .provider-tab.active {
+    background: var(--accent-dim);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .modal input[type="password"], .modal input[type="text"] {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    outline: none;
+    transition: border-color .2s;
+    margin-bottom: 6px;
+  }
+  .modal input:focus { border-color: var(--accent); }
+
+  .modal-link {
+    font-size: 11px;
+    color: var(--text3);
+    margin-bottom: 20px;
+    display: block;
+    font-family: 'DM Mono', monospace;
+  }
+  .modal-link a { color: var(--accent); text-decoration: none; }
+  .modal-link a:hover { text-decoration: underline; }
+
+  .modal-actions { display: flex; gap: 10px; margin-top: 8px; }
+
+  .btn-primary {
+    flex: 1;
+    padding: 11px;
+    border-radius: 10px;
+    background: var(--accent);
+    color: #0d0f0e;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    border: none;
+    cursor: pointer;
+    transition: all .18s;
+    letter-spacing: 0.3px;
+  }
+  .btn-primary:hover { background: var(--accent2); }
+
+  .btn-ghost {
+    padding: 11px 20px;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--text2);
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 13px;
+    border: 1px solid var(--border2);
+    cursor: pointer;
+    transition: all .18s;
+  }
+  .btn-ghost:hover { border-color: var(--text2); color: var(--text); }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed;
+    bottom: 30px; right: 30px;
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: 10px;
+    padding: 12px 18px;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--text2);
+    z-index: 2000;
+    animation: toast-in .25s ease;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .toast.success { border-color: var(--accent); color: var(--accent); }
+  .toast.error   { border-color: var(--danger); color: var(--danger); }
+  @keyframes toast-in {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 6px; }
+</style>
+</head>
+<body>
+
+<!-- API KEY MODAL -->
+<div class="modal-overlay" id="apiModal">
+  <div class="modal">
+    <h2>Connect to <span>AI Provider</span></h2>
+    <p>Enter your API key to start using MindForge. Your key is stored only in your browser session and never sent anywhere else.</p>
+
+    <div class="modal-provider-tabs">
+      <button class="provider-tab active" onclick="selectProvider('gemini', this)">✦ Gemini</button>
+      <button class="provider-tab" onclick="selectProvider('openai', this)">⬡ OpenAI</button>
+      <button class="provider-tab" onclick="selectProvider('claude', this)">◈ Claude</button>
+    </div>
+
+    <label>API Key</label>
+    <input type="password" id="apiKeyInput" placeholder="Paste your API key here..." autocomplete="off"/>
+    <span class="modal-link" id="apiKeyLink">
+      Get your key at <a href="https://aistudio.google.com/app/apikey" target="_blank" id="apiLink">aistudio.google.com</a>
+    </span>
+
+    <div class="modal-actions">
+      <button class="btn-primary" onclick="saveApiKey()">Connect →</button>
+      <button class="btn-ghost" onclick="useDemo()">Try Demo</button>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div class="app">
+  <header>
+    <a class="logo" href="#">
+      <div class="logo-icon">⚡</div>
+      <span class="logo-text">Mind<span>Forge</span></span>
+    </a>
+    <div class="header-right">
+      <div class="api-badge" onclick="openApiModal()">
+        <div class="status-dot" id="statusDot"></div>
+        <span id="statusText">Not Connected</span>
+      </div>
+      <button class="clear-history-btn" onclick="clearHistory()">Clear Chat</button>
+    </div>
+  </header>
+
+  <!-- SIDEBAR -->
+  <aside id="sidebar"></aside>
+
+  <!-- MAIN -->
+  <main>
+    <div class="mode-header" id="modeHeader"></div>
+    <div class="chat-history" id="chatHistory">
+      <div class="empty-state" id="emptyState">
+        <div class="empty-state-icon">✦</div>
+        <div class="empty-state-text">Select a mode and ask anything</div>
+      </div>
+    </div>
+    <div class="input-area">
+      <div class="input-wrapper" id="inputWrapper">
+        <textarea id="userInput" placeholder="Type your message..." rows="1"
+          oninput="autoResize(this); updateCharCount()"
+          onkeydown="handleKeydown(event)"></textarea>
+        <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+          <span class="send-icon">↑</span>
+        </button>
+      </div>
+      <div class="input-footer">
+        <span class="input-hint">Enter to send · Shift+Enter for new line</span>
+        <span class="char-count" id="charCount">0 / 2000</span>
+      </div>
+      <div class="error-msg" id="errorMsg"></div>
+    </div>
+  </main>
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────────
+const MODES = [
+  {
+    id: 'explain',
+    icon: '🔭',
+    name: 'Explain a Concept',
+    desc: 'Deep-dive explanations',
+    placeholder: 'What concept do you want explained?',
+    system: `You are an expert educator. When the user asks about a concept, give a clear, structured explanation with:
+1. A one-line summary
+2. A detailed explanation using analogies
+3. Key points in bullet form
+4. A real-world example
+Use markdown formatting. Be thorough but accessible.`
+  },
+  {
+    id: 'eli5',
+    icon: '🧸',
+    name: 'Explain Like I\'m 5',
+    desc: 'Super simple explanations',
+    placeholder: 'What should I explain simply?',
+    system: `You are explaining things to a curious 5-year-old. Use:
+- Very simple words (no jargon)
+- Relatable analogies (toys, food, everyday life)
+- Short sentences
+- Fun, enthusiastic tone
+- An analogy they'd understand
+- End with "Does that make sense? 😊"
+Use light markdown (bold key words, simple bullet points).`
+  },
+  {
+    id: 'summarize',
+    icon: '📋',
+    name: 'Summarize Text',
+    desc: 'Condense any content',
+    placeholder: 'Paste the text you want summarized...',
+    system: `You are a precise summarizer. For any text given:
+1. **TL;DR** — one sentence summary
+2. **Key Points** — 3-5 bullet points of the most important ideas
+3. **Main Takeaway** — the single most important insight
+Keep summaries concise and punchy. Use markdown formatting.`
+  },
+  {
+    id: 'quiz',
+    icon: '🎯',
+    name: 'Generate Quiz',
+    desc: 'Test your knowledge',
+    placeholder: 'What topic should I quiz you on?',
+    system: `You are a quiz generator. Create exactly 5 multiple-choice questions on the given topic. Format EACH question as:
+
+**Q[n]. [Question]**
+- A) [option]
+- B) [option]
+- C) [option]
+- D) [option]
+
+✅ **Answer:** [Letter]) [Answer] — *[Brief explanation]*
+
+---
+
+Make questions progressively harder. Mix conceptual and factual questions.`
+  },
+  {
+    id: 'flashcards',
+    icon: '🃏',
+    name: 'Flashcards',
+    desc: 'Study card generator',
+    placeholder: 'What topic should I make flashcards for?',
+    system: `You are a flashcard creator. Generate exactly 8 study flashcards for the given topic. Format as:
+
+**Card [n]:**
+> 🔷 **Front:** [Question or term]
+> 
+> 🔶 **Back:** [Answer or definition]
+
+---
+
+Make cards cover key terms, concepts, and applications. Progress from basic to advanced.`
+  },
+  {
+    id: 'rewrite',
+    icon: '✍️',
+    name: 'Rewrite Professionally',
+    desc: 'Polish your writing',
+    placeholder: 'Paste the text to rewrite professionally...',
+    system: `You are a professional writing editor. When given text:
+1. **Rewritten Version** — a polished, professional version
+2. **Changes Made** — bullet list of improvements (tone, clarity, structure, grammar)
+3. **Tone** — describe the tone you aimed for
+
+Keep the original meaning intact. Improve clarity, flow, and professionalism. Use markdown.`
+  },
+  {
+    id: 'interview',
+    icon: '💼',
+    name: 'Interview Questions',
+    desc: 'Prep for interviews',
+    placeholder: 'What role or topic? (e.g. "Python developer", "ML Engineer")',
+    system: `You are a senior tech interviewer. Generate interview questions for the given role/topic:
+
+**🧠 Conceptual (3 questions)**
+[Questions testing understanding]
+
+**💻 Technical (3 questions)**
+[Hands-on / problem-solving questions]
+
+**🌟 Behavioral (2 questions)**
+[Situation-based questions]
+
+For each question, add: *What to look for: [brief note on ideal answer]*`
+  },
+  {
+    id: 'studyplan',
+    icon: '📅',
+    name: 'Study Plan',
+    desc: 'Structured learning path',
+    placeholder: 'What do you want to learn? (e.g. "Learn Python in 30 days")',
+    system: `You are a learning coach. Create a detailed study plan for the given goal.
+
+Structure:
+## 📌 Goal & Overview
+[Brief description and outcome]
+
+## 🗓️ Week-by-Week Plan
+**Week 1: [Theme]**
+- Day 1-2: [Topics]
+- Day 3-4: [Topics]
+- Day 5-7: [Practice/Project]
+
+[Continue for all weeks]
+
+## 📚 Resources
+- Free: [list]
+- Paid: [list]
+
+## ✅ Milestones
+[Checkpoints to measure progress]`
+  },
+  {
+    id: 'bullets',
+    icon: '🔢',
+    name: 'Convert to Bullets',
+    desc: 'Structure any content',
+    placeholder: 'Paste text to convert to bullet points...',
+    system: `You are a content structurer. Convert the given text into a clean, organized bullet-point format:
+
+## Summary
+[One line overview]
+
+## Key Points
+• [Main point 1]
+  - [Sub-detail if needed]
+• [Main point 2]
+  - [Sub-detail if needed]
+[Continue...]
+
+## Action Items (if applicable)
+☐ [Actionable item]
+
+Keep bullets concise — max 15 words each. Group related points together.`
+  }
+];
+
+// ── STATE ─────────────────────────────────────────────────────────────────────
+let state = {
+  apiKey: sessionStorage.getItem('mf_key') || '',
+  provider: sessionStorage.getItem('mf_provider') || 'gemini',
+  activeMode: 'explain',
+  history: [],
+  loading: false,
+  demoMode: false
+};
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+function init() {
+  renderSidebar();
+  selectMode('explain');
+  if (state.apiKey) {
+    document.getElementById('apiModal').style.display = 'none';
+    setConnected(true);
+  }
+}
+
+// ── SIDEBAR ───────────────────────────────────────────────────────────────────
+function renderSidebar() {
+  const aside = document.getElementById('sidebar');
+  aside.innerHTML = `<div class="sidebar-label">AI Modes</div>` +
+    MODES.map(m => `
+      <button class="mode-btn ${m.id === state.activeMode ? 'active' : ''}"
+        onclick="selectMode('${m.id}')" id="btn-${m.id}">
+        <span class="mode-icon">${m.icon}</span>
+        <span class="mode-info">
+          <span class="mode-name">${m.name}</span>
+          <span class="mode-desc">${m.desc}</span>
+        </span>
+      </button>`).join('');
+}
+
+function selectMode(id) {
+  state.activeMode = id;
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+  const btn = document.getElementById(`btn-${id}`);
+  if (btn) btn.classList.add('active');
+  renderModeHeader();
+  const inp = document.getElementById('userInput');
+  const mode = MODES.find(m => m.id === id);
+  inp.placeholder = mode.placeholder;
+  inp.focus();
+}
+
+function renderModeHeader() {
+  const mode = MODES.find(m => m.id === state.activeMode);
+  document.getElementById('modeHeader').innerHTML = `
+    <div class="mode-header-top">
+      <span class="mode-header-icon">${mode.icon}</span>
+      <span class="mode-header-title">${mode.name}</span>
+    </div>
+    <div class="mode-header-desc">${mode.system.split('\n')[0]}</div>
+  `;
+}
+
+// ── SEND MESSAGE ──────────────────────────────────────────────────────────────
+async function sendMessage() {
+  const inp = document.getElementById('userInput');
+  const text = inp.value.trim();
+  const errorEl = document.getElementById('errorMsg');
+
+  // Validate empty
+  if (!text) {
+    errorEl.textContent = '⚠ Please enter a message before sending.';
+    errorEl.classList.add('visible');
+    document.getElementById('inputWrapper').classList.add('error');
+    setTimeout(() => {
+      errorEl.classList.remove('visible');
+      document.getElementById('inputWrapper').classList.remove('error');
+    }, 2500);
+    return;
+  }
+
+  if (!state.apiKey && !state.demoMode) {
+    openApiModal();
+    return;
+  }
+
+  if (state.loading) return;
+  state.loading = true;
+
+  errorEl.classList.remove('visible');
+  document.getElementById('inputWrapper').classList.remove('error');
+
+  const mode = MODES.find(m => m.id === state.activeMode);
+
+  // Add user message
+  addMessage('user', text, mode.name, mode.icon);
+  inp.value = '';
+  autoResize(inp);
+  updateCharCount();
+
+  state.history.push({ role: 'user', content: text });
+  document.getElementById('sendBtn').disabled = true;
+
+  // Show loading
+  const loaderId = addLoading(mode);
+
+  try {
+    let response;
+    if (state.demoMode) {
+      response = await demoResponse(text, mode);
+    } else if (state.provider === 'gemini') {
+      response = await callGemini(text, mode);
+    } else if (state.provider === 'openai') {
+      response = await callOpenAI(text, mode);
+    } else {
+      response = await callClaude(text, mode);
+    }
+
+    removeLoading(loaderId);
+    addMessage('ai', response, mode.name, mode.icon);
+    state.history.push({ role: 'assistant', content: response });
+
+  } catch (err) {
+    removeLoading(loaderId);
+    const errMsg = err.message.includes('API key') ? '🔑 Invalid API key. Click the status badge to update.' :
+                   err.message.includes('quota')   ? '⚡ Rate limit reached. Wait a moment.' :
+                   err.message.includes('network') ? '🌐 Network error. Check your connection.' :
+                   `❌ Error: ${err.message}`;
+    addMessage('ai', errMsg, 'Error', '⚠️');
+    showToast(errMsg, 'error');
+  }
+
+  state.loading = false;
+  document.getElementById('sendBtn').disabled = false;
+  inp.focus();
+}
+
+// ── API CALLS ─────────────────────────────────────────────────────────────────
+async function callGemini(text, mode) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${state.apiKey}`;
+  const messages = buildHistory(mode.system);
+  const contents = messages.map(m => ({
+    role: m.role === 'assistant' ? 'model' : 'user',
+    parts: [{ text: m.content }]
+  }));
+
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      system_instruction: { parts: [{ text: mode.system }] },
+      contents,
+      generationConfig: { temperature: 0.7, maxOutputTokens: 2048 }
+    })
+  });
+
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error?.message || `HTTP ${res.status}`);
+  }
+  const data = await res.json();
+  return data.candidates?.[0]?.content?.parts?.[0]?.text || 'No response received.';
+}
+
+async function callOpenAI(text, mode) {
+  const res = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${state.apiKey}` },
+    body: JSON.stringify({
+      model: 'gpt-4o-mini',
+      messages: buildHistory(mode.system),
+      temperature: 0.7,
+      max_tokens: 2048
+    })
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error?.message || `HTTP ${res.status}`);
+  }
+  const data = await res.json();
+  return data.choices?.[0]?.message?.content || 'No response received.';
+}
+
+async function callClaude(text, mode) {
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': state.apiKey,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    },
+    body: JSON.stringify({
+      model: 'claude-haiku-4-5-20251001',
+      max_tokens: 2048,
+      system: mode.system,
+      messages: buildHistory(null)
+    })
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error?.message || `HTTP ${res.status}`);
+  }
+  const data = await res.json();
+  return data.content?.[0]?.text || 'No response received.';
+}
+
+function buildHistory(systemPrompt) {
+  const msgs = [];
+  const hist = state.history.slice(-10);
+  hist.forEach(m => msgs.push({ role: m.role, content: m.content }));
+  return msgs;
+}
+
+// ── DEMO MODE ─────────────────────────────────────────────────────────────────
+async function demoResponse(text, mode) {
+  await new Promise(r => setTimeout(r, 1200 + Math.random() * 800));
+  const demos = {
+    explain: `## What is ${text}?\n\n**In short:** A foundational concept worth understanding deeply.\n\n### Detailed Explanation\nImagine you have a set of building blocks. Each block represents a small piece of the whole. This concept works similarly — it builds upon itself to create something more complex from simpler parts.\n\n### Key Points\n- It follows a clear, logical structure\n- Each part depends on previous parts\n- Understanding the base case is crucial\n- It appears in many real-world systems\n\n### Real-World Example\nThink of Russian nesting dolls (Matryoshka) — each doll contains a smaller version of itself. That's essentially how this concept operates.\n\n> 💡 *This is a demo response. Connect your API key for real AI answers.*`,
+    eli5: `Ooh, great question! 🌟\n\nOkay so imagine you have a **magic box**. You put something inside, and the box makes another tiny box just like it. Then THAT box makes another tiny box. And it keeps going and going!\n\nIt's like when you look in two mirrors facing each other — you see yourself going on forever and ever! 🪞🪞\n\nThe important thing is knowing when to **stop** making new boxes, or you'd have boxes forever and ever (and that would be a big mess)! 😄\n\nDoes that make sense? 😊\n\n> 💡 *This is a demo. Connect your API key for real explanations!*`,
+    quiz: `**Q1. What is the primary purpose of this concept?**\n- A) To confuse beginners\n- B) To solve complex problems by breaking them into smaller pieces\n- C) To increase memory usage\n- D) To avoid functions entirely\n\n✅ **Answer:** B) To solve complex problems — *It simplifies complex tasks by dividing them.*\n\n---\n\n**Q2. What is always required when using this approach?**\n- A) A loop\n- B) An array\n- C) A base/termination case\n- D) Multiple files\n\n✅ **Answer:** C) A base case — *Without it, you'd have infinite execution.*\n\n> 💡 *Demo mode — connect API for full 5-question quizzes!*`
+  };
+  return demos[mode.id] || `**Demo Response for "${text}"**\n\nThis is a demonstration of the **${mode.name}** feature.\n\nIn real usage with an API key, you'd get a full, detailed AI response tailored to your input.\n\n> 💡 Connect your Gemini/OpenAI/Claude API key to unlock real AI responses!`;
+}
+
+// ── UI HELPERS ────────────────────────────────────────────────────────────────
+function addMessage(role, content, modeName, modeIcon) {
+  const history = document.getElementById('chatHistory');
+  const empty = document.getElementById('emptyState');
+  if (empty) empty.remove();
+
+  const div = document.createElement('div');
+  div.className = `message ${role}`;
+
+  if (role === 'user') {
+    div.innerHTML = `
+      <div class="avatar">YOU</div>
+      <div class="bubble">${escHtml(content)}</div>
+    `;
+  } else {
+    const rendered = typeof marked !== 'undefined' ? marked.parse(content) : escHtml(content);
+    div.innerHTML = `
+      <div class="avatar">✦</div>
+      <div class="bubble">
+        <span class="bubble-mode-tag">${modeIcon} ${modeName}</span>
+        <button class="copy-bubble-btn" onclick="copyText(this, ${JSON.stringify(content)})">Copy</button>
+        <div class="bubble-content">${rendered}</div>
+      </div>
+    `;
+  }
+
+  history.appendChild(div);
+  history.scrollTop = history.scrollHeight;
+
+  // Syntax highlighting
+  if (role === 'ai') {
+    div.querySelectorAll('pre code').forEach(el => {
+      if (typeof hljs !== 'undefined') hljs.highlightElement(el);
+    });
+  }
+}
+
+function addLoading(mode) {
+  const history = document.getElementById('chatHistory');
+  const id = 'loader-' + Date.now();
+  const phrases = ['Thinking...', 'Analyzing...', 'Crafting response...', 'Almost there...'];
+  const phrase = phrases[Math.floor(Math.random() * phrases.length)];
+
+  const div = document.createElement('div');
+  div.className = 'message ai';
+  div.id = id;
+  div.innerHTML = `
+    <div class="avatar">✦</div>
+    <div class="loading-bubble">
+      <div class="dots">
+        <span></span><span></span><span></span>
+      </div>
+      <span class="loading-text">${phrase}</span>
+    </div>
+  `;
+  history.appendChild(div);
+  history.scrollTop = history.scrollHeight;
+  return id;
+}
+
+function removeLoading(id) {
+  const el = document.getElementById(id);
+  if (el) el.remove();
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function copyText(btn, text) {
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = 'Copied!';
+    btn.style.color = 'var(--accent)';
+    setTimeout(() => { btn.textContent = 'Copy'; btn.style.color = ''; }, 2000);
+  });
+}
+
+function clearHistory() {
+  state.history = [];
+  const h = document.getElementById('chatHistory');
+  h.innerHTML = `<div class="empty-state" id="emptyState">
+    <div class="empty-state-icon">✦</div>
+    <div class="empty-state-text">Chat cleared — start fresh!</div>
+  </div>`;
+  showToast('Chat history cleared', 'success');
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 180) + 'px';
+}
+
+function updateCharCount() {
+  const val = document.getElementById('userInput').value;
+  const el = document.getElementById('charCount');
+  el.textContent = `${val.length} / 2000`;
+  el.className = 'char-count' + (val.length > 1800 ? ' warn' : '') + (val.length > 2000 ? ' over' : '');
+}
+
+function handleKeydown(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+// ── API MODAL ─────────────────────────────────────────────────────────────────
+function openApiModal() {
+  document.getElementById('apiModal').style.display = 'flex';
+}
+
+function saveApiKey() {
+  const key = document.getElementById('apiKeyInput').value.trim();
+  if (!key) { showToast('Please enter an API key', 'error'); return; }
+  state.apiKey = key;
+  state.demoMode = false;
+  sessionStorage.setItem('mf_key', key);
+  sessionStorage.setItem('mf_provider', state.provider);
+  document.getElementById('apiModal').style.display = 'none';
+  setConnected(true);
+  showToast('API key connected!', 'success');
+}
+
+function useDemo() {
+  state.demoMode = true;
+  state.apiKey = '';
+  document.getElementById('apiModal').style.display = 'none';
+  setConnected(false, true);
+  showToast('Demo mode — responses are simulated', 'success');
+}
+
+let selectedProvider = 'gemini';
+function selectProvider(p, btn) {
+  selectedProvider = p;
+  state.provider = p;
+  document.querySelectorAll('.provider-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  const links = { gemini: ['aistudio.google.com/app/apikey', 'https://aistudio.google.com/app/apikey'],
+                   openai: ['platform.openai.com/api-keys', 'https://platform.openai.com/api-keys'],
+                   claude: ['console.anthropic.com', 'https://console.anthropic.com'] };
+  document.getElementById('apiLink').textContent = links[p][0];
+  document.getElementById('apiLink').href = links[p][1];
+}
+
+function setConnected(ok, demo = false) {
+  const dot = document.getElementById('statusDot');
+  const txt = document.getElementById('statusText');
+  if (demo) {
+    dot.style.background = 'var(--warn)';
+    dot.classList.remove('connected');
+    txt.textContent = 'Demo Mode';
+  } else if (ok) {
+    dot.classList.add('connected');
+    txt.textContent = state.provider.charAt(0).toUpperCase() + state.provider.slice(1) + ' Connected';
+  } else {
+    dot.classList.remove('connected');
+    txt.textContent = 'Not Connected';
+  }
+}
+
+// ── TOAST ─────────────────────────────────────────────────────────────────────
+function showToast(msg, type = '') {
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+
+// ── MARKED CONFIG ─────────────────────────────────────────────────────────────
+if (typeof marked !== 'undefined') {
+  marked.setOptions({ breaks: true, gfm: true });
+}
+
+init();
+</script>
+</body>
+</html>
